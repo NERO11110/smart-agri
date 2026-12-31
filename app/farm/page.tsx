@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+import { ensureUserAndProfile } from "../lib/auth";
 
 type FarmSlot = {
   id: string;
@@ -18,13 +19,13 @@ export default function FarmPage() {
 
   const loadFarm = async () => {
     setLoading(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return setLoading(false);
+    const user = await ensureUserAndProfile();
+    if (!user) return setLoading(false);
 
     const { data } = await supabase
       .from("farm_slots")
       .select("*")
-      .eq("user_id", session.user.id)
+      .eq("user_id", user.userId)
       .order("created_at", { ascending: true });
 
     if (data) setSlots(data);
@@ -49,25 +50,14 @@ export default function FarmPage() {
   };
 
   const handleHarvest = async (slot: FarmSlot) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    const user = await ensureUserAndProfile();
+    if (!user) return;
 
-    // 1. 現在のコインを取得
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("coin")
-      .eq("id", session.user.id)
-      .single();
-
-    if (!profile) return;
-
-    // 2. コイン加算
     await supabase
       .from("profiles")
-      .update({ coin: profile.coin + slot.reward_coin })
-      .eq("id", session.user.id);
+      .update({ coin: user.coin + slot.reward_coin })
+      .eq("id", user.userId);
 
-    // 3. 収穫したスロットを削除
     await supabase.from("farm_slots").delete().eq("id", slot.id);
 
     setMessage(`「${slot.crop_name}」を収穫し、${slot.reward_coin} yen 獲得しました！`);

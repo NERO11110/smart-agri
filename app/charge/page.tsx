@@ -3,46 +3,47 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+import { ensureUserAndProfile } from "../lib/auth";
 
 const CHARGE_OPTIONS = [500, 1000, 3000, 5000];
 
 export default function ChargePage() {
   const [coin, setCoin] = useState<number>(0);
+  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
-  const loadCoin = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return setLoading(false);
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("coin")
-      .eq("id", session.user.id)
-      .single();
-
-    if (profile) setCoin(profile.coin);
-    setLoading(false);
-  };
-
   useEffect(() => {
-    loadCoin();
+    const init = async () => {
+      const user = await ensureUserAndProfile();
+      if (user) {
+        setUserId(user.userId);
+        setCoin(user.coin);
+      }
+      setLoading(false);
+    };
+    init();
   }, []);
 
   const handleCharge = async (amount: number) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    if (!userId) {
+      setMessage("ユーザー情報の取得に失敗しました。再読み込みしてください。");
+      return;
+    }
 
     const newCoin = coin + amount;
     const { error } = await supabase
       .from("profiles")
       .update({ coin: newCoin })
-      .eq("id", session.user.id);
+      .eq("id", userId);
 
-    if (!error) {
-      setCoin(newCoin);
-      setMessage(`${amount.toLocaleString()} yen チャージしました！`);
+    if (error) {
+      setMessage("チャージに失敗しました。");
+      return;
     }
+
+    setCoin(newCoin);
+    setMessage(`${amount.toLocaleString()} yen チャージしました！`);
   };
 
   return (

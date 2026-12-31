@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+import { ensureUserAndProfile } from "../lib/auth";
 
 const SHOP_ITEMS = [
   { id: "tomato", name: "トマトの種", price: 100, reward: 220, emoji: "🍅" },
@@ -12,55 +13,55 @@ const SHOP_ITEMS = [
 
 export default function ShopPage() {
   const [coin, setCoin] = useState<number>(0);
+  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
-  const loadCoin = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return setLoading(false);
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("coin")
-      .eq("id", session.user.id)
-      .single();
-
-    if (profile) setCoin(profile.coin);
-    setLoading(false);
-  };
-
   useEffect(() => {
-    loadCoin();
+    const init = async () => {
+      const user = await ensureUserAndProfile();
+      if (user) {
+        setUserId(user.userId);
+        setCoin(user.coin);
+      }
+      setLoading(false);
+    };
+    init();
   }, []);
 
   const handleBuy = async (item: typeof SHOP_ITEMS[number]) => {
+    if (!userId) {
+      setMessage("ユーザー情報の取得に失敗しました。再読み込みしてください。");
+      return;
+    }
     if (coin < item.price) {
       setMessage("コインが足りません！チャージしてください。");
       return;
     }
 
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
-
-    // 1. コインを減らす
     const { error: updateErr } = await supabase
       .from("profiles")
       .update({ coin: coin - item.price })
-      .eq("id", session.user.id);
+      .eq("id", userId);
 
-    if (updateErr) return;
+    if (updateErr) {
+      setMessage("購入処理に失敗しました（コイン更新エラー）");
+      return;
+    }
 
-    // 2. もちものに追加する
     const { error: insertErr } = await supabase.from("inventory").insert({
-      user_id: session.user.id,
+      user_id: userId,
       item_name: item.name,
       reward_coin: item.reward,
     });
 
-    if (!insertErr) {
-      setCoin(coin - item.price);
-      setMessage(`「${item.name}」を購入しました！もちものから植えられます。`);
+    if (insertErr) {
+      setMessage("もちものへの追加に失敗しました");
+      return;
     }
+
+    setCoin(coin - item.price);
+    setMessage(`「${item.name}」を購入しました！もちものから植えられます。`);
   };
 
   return (

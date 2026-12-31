@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
+import { ensureUserAndProfile } from "../lib/auth";
 
 type InventoryItem = {
   id: string;
@@ -12,18 +13,16 @@ type InventoryItem = {
 
 export default function InventoryPage() {
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
-  const loadInventory = async () => {
+  const loadInventory = async (uid: string) => {
     setLoading(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return setLoading(false);
-
     const { data } = await supabase
       .from("inventory")
       .select("*")
-      .eq("user_id", session.user.id)
+      .eq("user_id", uid)
       .order("created_at", { ascending: true });
 
     if (data) setItems(data);
@@ -31,16 +30,23 @@ export default function InventoryPage() {
   };
 
   useEffect(() => {
-    loadInventory();
+    const init = async () => {
+      const user = await ensureUserAndProfile();
+      if (user) {
+        setUserId(user.userId);
+        await loadInventory(user.userId);
+      } else {
+        setLoading(false);
+      }
+    };
+    init();
   }, []);
 
   const handlePlant = async (item: InventoryItem) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    if (!userId) return;
 
-    // 1. ファームに植える
     const { error: insertErr } = await supabase.from("farm_slots").insert({
-      user_id: session.user.id,
+      user_id: userId,
       crop_name: item.item_name.replace("の種", ""),
       stage: 0,
       reward_coin: item.reward_coin,
@@ -48,11 +54,10 @@ export default function InventoryPage() {
 
     if (insertErr) return;
 
-    // 2. もちものから1つ削除
     await supabase.from("inventory").delete().eq("id", item.id);
 
     setMessage(`「${item.item_name}」をファームに植えました！`);
-    loadInventory();
+    loadInventory(userId);
   };
 
   return (
