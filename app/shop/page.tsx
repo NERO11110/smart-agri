@@ -2,115 +2,149 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { supabase } from "../lib/supabase";
-import { ensureUserAndProfile } from "../lib/auth";
-
-const SHOP_ITEMS = [
-  { id: "tomato", name: "トマトの種", price: 100, reward: 220, emoji: "🍅" },
-  { id: "strawberry", name: "イチゴの種", price: 250, reward: 550, emoji: "🍓" },
-  { id: "melon", name: "メロンの種", price: 500, reward: 1200, emoji: "🍈" },
-];
+import { loadState, saveState, type SmartAgriState } from "../lib/state";
+import { CROPS, CROP_NAMES, type CropName } from "../lib/crops";
 
 export default function ShopPage() {
-  const [coin, setCoin] = useState<number>(0);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
+  const [state, setState] = useState<SmartAgriState | null>(null);
+  const [justBought, setJustBought] = useState<CropName | null>(null);
+  const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    const init = async () => {
-      const user = await ensureUserAndProfile();
-      if (user) {
-        setUserId(user.userId);
-        setCoin(user.coin);
-      }
-      setLoading(false);
-    };
-    init();
+    loadState().then((s) => {
+      if (s) setState(s);
+    });
   }, []);
 
-  const handleBuy = async (item: typeof SHOP_ITEMS[number]) => {
-    if (!userId) {
-      setMessage("ユーザー情報の取得に失敗しました。再読み込みしてください。");
+  if (!state) {
+    return (
+      <main className="min-h-screen bg-[#F8FAFC] flex justify-center items-center text-slate-500 font-bold">
+        読み込み中...
+      </main>
+    );
+  }
+
+  const handleBuy = async (name: CropName) => {
+    const info = CROPS[name];
+    if (state.coin < info.seed_price) {
+      setMsg("残高不足です！チャージしてください。");
       return;
     }
-    if (coin < item.price) {
-      setMessage("コインが足りません！チャージしてください。");
-      return;
-    }
-
-    const { error: updateErr } = await supabase
-      .from("profiles")
-      .update({ coin: coin - item.price })
-      .eq("id", userId);
-
-    if (updateErr) {
-      setMessage("購入処理に失敗しました（コイン更新エラー）");
-      return;
-    }
-
-    const { error: insertErr } = await supabase.from("inventory").insert({
-      user_id: userId,
-      item_name: item.name,
-      reward_coin: item.reward,
+    const seedKey = info.seedKey;
+    const next = {
+      ...state,
+      coin: state.coin - info.seed_price,
+      [seedKey]: state[seedKey] + 1,
+    };
+    setState(next);
+    setJustBought(name);
+    setMsg("");
+    await saveState(state.user_id, {
+      coin: next.coin,
+      [seedKey]: next[seedKey],
     });
-
-    if (insertErr) {
-      setMessage("もちものへの追加に失敗しました");
-      return;
-    }
-
-    setCoin(coin - item.price);
-    setMessage(`「${item.name}」を購入しました！もちものから植えられます。`);
   };
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex justify-center">
-      <div className="w-full max-w-[420px] px-4 py-8">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/" className="text-sm font-bold text-slate-600 hover:text-slate-900">
-            ← ホーム
+      <div className="w-full max-w-[420px] px-4 py-5">
+        <div className="grid grid-cols-2 gap-2 mb-3">
+          <Link
+            href="/"
+            className="py-2 text-center bg-white border border-[#E2E8F0] rounded-xl font-bold text-sm"
+          >
+            ← ホームへ
           </Link>
-          <h1 className="text-2xl font-black">🛒 ショップ</h1>
-          <div className="w-12" />
+          <Link
+            href="/farm"
+            className="py-2 text-center bg-white border border-[#E2E8F0] rounded-xl font-bold text-sm"
+          >
+            🌾 ファームへ行く
+          </Link>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-[18px] px-6 py-4 shadow-sm mb-5 flex justify-between items-center">
-          <span className="font-bold text-slate-800">所持コイン</span>
-          <span className="text-xl font-black">
-            {loading ? "..." : `${coin.toLocaleString()} `}
-            <span className="text-sm font-semibold text-slate-600">yen</span>
-          </span>
+        <h1 className="text-xl font-black mb-2">🛒 ショップ</h1>
+
+        <div className="flex justify-between items-center mb-3">
+          <span className="font-bold">💰 残高: {state.coin.toLocaleString()} Coins</span>
+          <Link
+            href="/charge"
+            className="px-4 py-1.5 bg-white border border-[#E2E8F0] rounded-xl font-bold text-sm"
+          >
+            💳 チャージ
+          </Link>
         </div>
 
-        {message && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold text-center">
-            {message}
+        {justBought && (
+          <div className="mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
+            <div className="mb-2">✅ {justBought}の種を購入しました！</div>
+            <Link
+              href="/farm"
+              className="block w-full py-2 text-center rounded-xl bg-[#10B981] text-white font-bold"
+            >
+              🌾 そのままファームで種を植える →
+            </Link>
           </div>
         )}
 
+        {msg && (
+          <div className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-bold">
+            {msg}
+          </div>
+        )}
+
+        <hr className="border-slate-200 mb-2" />
+        <p className="text-xs text-slate-500 mb-3">
+          ※ 市場一般価格より約10%引きの特別価格です。
+        </p>
+
         <div className="flex flex-col gap-3">
-          {SHOP_ITEMS.map((item) => (
-            <div
-              key={item.id}
-              className="bg-white border border-slate-200 rounded-[18px] p-4 shadow-sm flex items-center justify-between"
-            >
-              <div>
-                <div className="font-extrabold text-lg">
-                  {item.emoji} {item.name}
-                </div>
-                <div className="text-xs text-slate-500 font-semibold">
-                  収穫時: {item.reward} yen
-                </div>
-              </div>
-              <button
-                onClick={() => handleBuy(item)}
-                className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 transition"
+          {CROP_NAMES.map((name) => {
+            const info = CROPS[name];
+            const owned = state[info.seedKey];
+            return (
+              <div
+                key={name}
+                className="bg-white border border-[#E2E8F0] rounded-[16px] p-4 shadow-sm flex items-center justify-between gap-3"
               >
-                {item.price} yen で買う
-              </button>
-            </div>
-          ))}
+                <div>
+                  <div className="font-bold text-sm">
+                    {info.icon} {name} の種（所持: {owned}個）
+                  </div>
+                  <div className="text-xs text-slate-500 mt-0.5">{info.desc}</div>
+                  <div className="mt-1">
+                    <span className="font-bold text-[#10B981] text-sm">
+                      {info.seed_price} Coins
+                    </span>{" "}
+                    <span className="text-xs text-slate-400 line-through">
+                      {info.market_price} Coins
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleBuy(name)}
+                  className="shrink-0 px-3.5 py-2.5 rounded-xl bg-[#10B981] text-white font-bold text-sm"
+                >
+                  購入する
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 mt-4">
+          <Link
+            href="/"
+            className="py-3 text-center bg-white border border-[#E2E8F0] rounded-xl font-bold text-sm"
+          >
+            🏠 ホームへ戻る
+          </Link>
+          <Link
+            href="/farm"
+            className="py-3 text-center bg-white border border-[#E2E8F0] rounded-xl font-bold text-sm"
+          >
+            🌾 ファームへ行く
+          </Link>
         </div>
       </div>
     </main>
