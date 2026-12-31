@@ -111,7 +111,7 @@ export function calculateGrowth(crop: FarmSlot): number {
   const totalGrowSeconds = (CROPS[crop.name]?.grow_minutes ?? 60) * 60;
   return Math.min(Math.max(Math.floor((elapsedSeconds / totalGrowSeconds) * 100), 0), 100);
 }
-const STORAGE_BUCKET = "farm-photos"; // バケット名
+const STORAGE_BUCKET = "Photos"; // バケット名
 const PHOTO_EXT = "jpeg"; 
 
 export function getGrowthPhotoUrl(growth: number): string {
