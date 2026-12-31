@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Zen Maru Gothic を全体に強制適用（style.pyと同じ） */
 html, body {
   background-color: #F8FAFC !important;
   font-family: 'Zen Maru Gothic', -apple-system, BlinkMacSystemFont, sans-serif !important;
@@ -11,13 +10,15 @@ button, a, input, select, textarea, p, span, div, h1, h2, h3 {
   font-family: 'Zen Maru Gothic', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
-/* タップ時・ホバー時・フォーカス時の緑の縁取り（スマホのタップにも対応） */
-button:hover,
-button:active,
-button:focus-visible,
+/* 白ボタン・メニューのホバー＆タップ時（style.py完全準拠） */
+button:not(:disabled):hover,
+button:not(:disabled):active,
+button:not(:disabled):focus-visible,
 a:hover,
 a:active,
 a:focus-visible {
   border-color: #10B981 !important;
+  background-color: #F0FDF4 !important;
+  color: #10B981 !important;
   transition: all 0.2s ease !important;
 }
