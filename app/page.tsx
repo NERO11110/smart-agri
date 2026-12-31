@@ -29,7 +29,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex justify-center">
-      <div className="w-full max-w-[420px] px-4 py-6">
+      <div className="w-full max-w-[420px] px-4 py-6 pb-10">
         <h1 className="text-center font-black text-[1.8rem] mb-6">
           🌱 スマートアグリ
         </h1>
