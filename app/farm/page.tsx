@@ -227,4 +227,137 @@ export default function FarmPage() {
                   </select>
                   {seeds > 0 ? (
                     <button
-                      onClick={() => handlePlant(i
+                      onClick={() => handlePlant(i)}
+                      className="w-full py-2.5 rounded-xl bg-[#10B981] text-white font-bold text-sm"
+                    >
+                      {CROPS[sel].icon} {sel}を植える（残り{seeds}個）
+                    </button>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      <button
+                        onClick={() => handleQuickBuyPlant(i)}
+                        className="w-full py-2.5 rounded-xl bg-white border border-[#E2E8F0] font-bold text-sm hover:border-[#10B981]"
+                      >
+                        🛒 種を買ってすぐ植える（{price} Coins）
+                      </button>
+                      {state.coin < price && (
+                        <Link
+                          href="/charge"
+                          className="w-full py-2 text-center rounded-xl bg-amber-50 border border-amber-300 text-amber-800 font-bold text-xs"
+                        >
+                          💳 コインをチャージする
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            const growth = calculateGrowth(crop);
+            const statusBadge =
+              growth >= 100
+                ? "🎉 収穫適期"
+                : crop.is_watered
+                ? "💧 土壌最適"
+                : "⚠️ 要給水";
+
+            return (
+              <div
+                key={i}
+                className="bg-white border border-[#E2E8F0] rounded-[16px] p-4 shadow-sm"
+              >
+                <div className="flex justify-between items-center mb-2">
+                  <span className="font-bold text-[1rem]">
+                    【区画 {i + 1}】 {crop.icon} {crop.name}
+                  </span>
+                  <span className="text-xs font-bold">
+                    {statusBadge}（{growth}%）
+                  </span>
+                </div>
+
+                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mb-3">
+                  <div
+                    className="h-full bg-[#10B981] transition-all"
+                    style={{ width: `${growth}%` }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-12 gap-3 items-start">
+                  <div className="col-span-5">
+                    <img
+                      src={getGrowthPhotoUrl(growth)}
+                      alt={`${crop.name} 成長度 ${growth}%`}
+                      className="w-full rounded-xl border border-slate-200 object-cover aspect-square bg-slate-100"
+                    />
+                    <div className="text-[11px] text-slate-500 text-center mt-1">
+                      撮影: {photoTime}
+                    </div>
+                  </div>
+                  <div className="col-span-7 flex flex-col gap-2">
+                    {growth < 100 ? (
+                      <>
+                        {!crop.is_watered ? (
+                          <>
+                            <p className="text-xs text-slate-500">
+                              土壌が乾いています
+                            </p>
+                            <button
+                              onClick={() => handleWater(i)}
+                              className="w-full py-2.5 rounded-xl bg-[#10B981] text-white font-bold text-sm"
+                            >
+                              💧 給水する
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-xs text-slate-500">
+                              水分量は最適に保たれています
+                            </p>
+                            <button
+                              disabled
+                              className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 font-bold text-sm"
+                            >
+                              💧 給水済み
+                            </button>
+                          </>
+                        )}
+                        {debugMode && (
+                          <button
+                            onClick={() => handleDebug100(i)}
+                            className="w-full py-2 rounded-xl bg-white border border-slate-300 font-bold text-xs"
+                          >
+                            ⚡ [DBG] 100%
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs text-slate-500">
+                          食べ頃に育ちました！
+                        </p>
+                        <button
+                          onClick={() => handleHarvest(i)}
+                          className="w-full py-2.5 rounded-xl bg-[#10B981] text-white font-bold text-sm"
+                        >
+                          ✂️ 収穫する
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <Link
+          href="/"
+          className="mt-4 block w-full py-3 text-center bg-white border border-[#E2E8F0] rounded-xl font-bold text-sm"
+        >
+          🏠 ホームへ戻る
+        </Link>
+      </div>
+    </main>
+  );
+}
