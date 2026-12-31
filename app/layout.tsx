@@ -1,12 +1,5 @@
 import type { Metadata } from "next";
-import { Zen_Maru_Gothic } from "next/font/google";
 import "./globals.css";
-
-const zenMaru = Zen_Maru_Gothic({
-  subsets: ["latin"],
-  weight: ["500", "700", "900"],
-  variable: "--font-zen-maru",
-});
 
 export const metadata: Metadata = {
   title: "スマートアグリ",
@@ -19,8 +12,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ja" className={zenMaru.variable}>
-      <body className="bg-[#F8FAFC] text-[#0F172A] font-[family-name:var(--font-zen-maru)] antialiased">
+    <html lang="ja">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="bg-[#F8FAFC] text-[#0F172A] antialiased">
         {children}
       </body>
     </html>
