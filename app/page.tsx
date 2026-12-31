@@ -29,7 +29,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex justify-center">
-      <div className="w-full max-w-[420px] px-4 py-6 pb-10">
+      <div className="w-full max-w-[420px] px-4 pt-6 pb-10">
         <h1 className="text-center font-black text-[1.8rem] mb-6">
           🌱 スマートアグリ
         </h1>
@@ -52,7 +52,7 @@ export default function HomePage() {
             <Link
               key={item.href}
               href={item.href}
-              className="h-[68px] bg-white border border-[#E2E8F0] rounded-[18px] shadow-[0_4px_12px_rgba(0,0,0,0.04)] flex items-center justify-center text-[1.15rem] font-extrabold text-[#0F172A] hover:border-[#10B981] hover:bg-[#F0FDF4] hover:text-[#10B981] transition"
+              className="h-[68px] bg-white border border-[#E2E8F0] rounded-[18px] shadow-[0_4px_12px_rgba(0,0,0,0.04)] flex items-center justify-center text-[1.15rem] font-extrabold text-[#0F172A] transition"
             >
               {item.label}
             </Link>
@@ -64,13 +64,13 @@ export default function HomePage() {
             setStep(0);
             setShowTutorial(true);
           }}
-          className="mt-6 w-full py-3 bg-white border border-[#E2E8F0] rounded-[12px] shadow-[0_2px_6px_rgba(0,0,0,0.03)] font-bold text-[#0F172A] hover:border-[#10B981] hover:bg-[#F0FDF4] hover:text-[#10B981] transition"
+          className="mt-6 w-full py-3 bg-white border border-[#E2E8F0] rounded-[12px] shadow-[0_2px_6px_rgba(0,0,0,0.03)] font-bold text-[#0F172A] transition"
         >
           ❓ 使い方ガイドを見る
         </button>
       </div>
 
-{showTutorial && (
+      {showTutorial && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="w-full max-w-[390px] bg-white rounded-[18px] px-4 py-[1.2rem] shadow-xl">
             <h2 className="text-[1.15rem] font-black mb-1 leading-[1.4] whitespace-nowrap">
@@ -186,3 +186,6 @@ export default function HomePage() {
           </div>
         </div>
       )}
+    </main>
+  );
+}
