@@ -73,7 +73,7 @@ export default function HomePage() {
       {showTutorial && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="w-full max-w-[390px] bg-white rounded-[18px] px-4 py-[1.2rem] shadow-xl">
-            <h2 className="text-[1.15rem] font-black mb-1 leading-[1.4] whitespace-nowrap">
+            <h2 className="text-[1.15rem] font-bold mb-1 leading-[1.4] whitespace-nowrap">
               🌱 スマートアグリ ガイド
             </h2>
 
@@ -92,7 +92,7 @@ export default function HomePage() {
             <div className="min-h-[210px] text-[0.92rem] text-[#334155] leading-[1.55]">
               {step === 0 && (
                 <div>
-                  <h3 className="text-[1.15rem] font-black text-[#0F172A] mb-2.5">
+                  <h3 className="text-[1.15rem] font-bold text-[#0F172A] mb-2.5">
                     🏙️ スマホの中に、自分だけの農園を
                   </h3>
                   <p className="mb-2.5">
